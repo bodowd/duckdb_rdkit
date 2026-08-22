@@ -7,16 +7,19 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
-## [0.4.0] - 2026-08-11
+## [0.4.0] - 2026-08-22
 
 ### Changed
 
  - `duckdb_rdkit` now statically links RDKit, so no separate RDKit install is needed
+ - `duckdb_rdkit` is now available as a duckdb community extension
+ - Bump to duckdb v1.5.5
 
 ### Added
 
 - `mol_to_rdkit_mol` to convert the duckdb_rdkit molecule into a format compatible
   with RDKit
+- @polo9719 added: new descriptors hba, hbd & num_rotatable_bonds
 
 ## [0.3.0] - 2025-01-24
 
