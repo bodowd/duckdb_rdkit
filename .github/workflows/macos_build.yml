@@ -21,6 +21,11 @@ jobs:
       EXTENSION_NAME: duckdb_rdkit
 
     steps:
+      - name: Install CMake
+        uses: jwlawson/actions-setup-cmake@v2
+        with:
+          cmake-version: "4.4.5"
+
       - name: Checkout Extension
         uses: actions/checkout@v7
         with:
