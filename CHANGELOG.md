@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-25
+
+### Fixed
+
+- Fixed an issue where `read_sdf` would abort in the middle of a scan if a record contained
+  an invalid molecule
+
 ## [0.4.0] - 2026-08-22
 
 ### Changed
