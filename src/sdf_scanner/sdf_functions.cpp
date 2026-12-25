@@ -25,35 +25,23 @@ static void ReadSDFFunction(ClientContext &context, TableFunctionInput &data_p,
   lstate.ExtractNextChunk(gstate, lstate, bind_data);
 
   D_ASSERT(lstate.scan_count == lstate.rows.size());
-  //! set to the number of rows scanned
+  //! Set to the number of rows scanned
   //! If the cardinality is zero, it will signal to duckdb to not run the read
-  //! function anymore because the scan is done. This is not equal to the number
-  //! of rows returned, if perhaps during predicate pushdown, no rows match.
-  //! If we are not done scanning the file, we would need to keep scanning
-  //! to see if there are other records that match the predicate
+  //! function anymore because the scan is done.
+  //! This is not equal to the number of rows returned.
   output.SetCardinality(lstate.scan_count);
 
-  //! If the molecule column is not requested, the mol_col_idx flag is set to -1
-  //! This will cause an access error when trying to slice into the vector.
-  //! Therefore, set the index to 0 to avoid the error. The mol_col will not be
-  //! used anyways in this case.
-  if (bind_data.mol_col_idx == -1) {
-    bind_data.mol_col_idx = 0;
-  }
-  //! The mol_col is a reference to the DataChunk vector
-  //! This vector is then converted to a FlatVector with the string_t type
-  //! so that we can add blobs to it, which may have invalid UTF8.
-  auto &mol_col = output.data[bind_data.mol_col_idx];
-  auto col_data = FlatVector::GetData<string_t>(mol_col);
-
-  //! For each record/row scanned, set the value of each
-  //! column in the output DataChunk
   for (idx_t i = 0; i < lstate.rows.size(); i++) {
-    for (idx_t j = 0; j < bind_data.names.size(); j++) {
+    for (idx_t j = 0; j < bind_data.column_names.size(); j++) {
       auto val = lstate.rows[i][j];
       //! handle the molecule column differently because it's a BLOB with
       //! potentially invalid UTF8
-      if (bind_data.mol_col_idx > -1 && j == bind_data.mol_col_idx) {
+      if (bind_data.column_types.get(j) == Mol().ToString()) {
+        //! Convert the reference to the DataChunk vector (mol_col) to a
+        //! FlatVector with the string_t type so that we can add blobs to it.
+        //! The molecule column may have invalid UTF8.
+        auto &mol_col = output.data[j];
+        auto col_data = FlatVector::GetData<string_t>(mol_col);
         col_data[i] = StringVector::AddStringOrBlob(mol_col, string_t(val));
       } else {
         if (val == "") {
@@ -109,7 +97,6 @@ unique_ptr<FunctionData> ReadSDFBind(ClientContext &context,
           }
 
           if (type.ToString() == Mol().ToString()) {
-            bind_data->mol_col_idx = i;
             return_types.emplace_back(Mol());
           } else {
             //! All columns that are not Mol type should be converted to a
@@ -123,8 +110,8 @@ unique_ptr<FunctionData> ReadSDFBind(ClientContext &context,
           throw BinderException(
               "read_sdf \"columns\" parameter needs at least one column.");
         }
-        bind_data->names = names;
-        bind_data->types = types;
+        bind_data->column_names = names;
+        bind_data->column_types = types;
       }
 
       //! TODO: not implemented yet

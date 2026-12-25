@@ -41,31 +41,26 @@ cheminformatics work with DuckDB.
 
 #### SDF
 
-- There are two ways to query `.sdf` files with SQL.
-  These can be used to extract, transform, and load data
-  into a duckdb file for faster subsequent queries, or to directly query the
-  sdf to explore the data.
-  - `read_sdf(path/to/sdf/file, COLUMNS={column_name: LogicalType});`
-    Using the `read_sdf` function, the properties of interest in the sdf file
-    can be explicitly defined. If a record does not have the specified property,
-    a null value will be returned. The `'Mol'` type will indicate to the
-    extension that the molecules in the records should be extracted and returned.
+- There are two ways to query `.sdf` files with SQL: use `read_sdf` or let duckdb_rdkit
+  automatically detect `.sdf` file extensions.
+  You can use duckdb_rdkit to import sdf data into a duckdb file for faster subsequent queries,
+  or to directly query the sdf to explore the data.
+  - `read_sdf`
+    Parameters:
+    - `COLUMNS`: specify the properties you want to read with the `COLUMNS` parameter.
+    If a record does not have the property, a null value will be returned.
+    In order to extract the molecule in a record, use the `Mol` type.
     - Example: `SELECT * FROM read_sdf(path/to/file, COLUMNS={desired_col: 'VARCHAR', mol: 'Mol'});`
 
-  - Automatic detection of `sdf` files. This will execute the query against
-    the sdf file when the extension `.sdf` is detected.
+  - Automatic detection, e.g.: `SELECT mol, id FROM 'test.sdf';`
 
-    In this case, the extension
-    will guess what the schema is. If the schema is not homogeneous, it is possible
-    that the automatic detection will miss certain properties in the SDF.
-
-    In this case, it is better to use the `read_sdf` function in order to make
-    sure the property of interest is extracted. This is not a problem if the
-    schema is uniform throughout the sdf file.
-
-    The molecule column is named `mol`.
-
-  - Example: `SELECT mol, id FROM 'test.sdf';`
+    > [!WARNING]
+    > The database will need to guess what the schema is. It scans the first record in the SDF,
+    > and then assumes that all the records have the same properties (columns).
+    > If the sdf records have different properties (one record has "ID", another record
+    > has "IC50"), automatic detection will miss properties in the SDF.
+    > If you have a file like this, it is better to use the `read_sdf` function and explicitly
+    > specify the columns.
 
 
 ### Types
@@ -75,7 +70,7 @@ cheminformatics work with DuckDB.
     `mol_from_smiles`, or by casts (i.e. inserting a SMILES string into a
     column that expects `Mol` or `'CC::mol'`).
 
-> [!IMPORTANT]  
+> [!IMPORTANT]
 > The duckdb_rdkit molecule representation has additional metadata and cannot
 > be read directly by RDKit. You will get an error. You can use `mol_to_rdkit_mol`
 > to convert the duckdb_rdkit molecule representation into one that is RDKit compatible.

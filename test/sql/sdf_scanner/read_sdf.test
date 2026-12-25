@@ -7,6 +7,7 @@ SELECT * FROM read_sdf('test/sql/sdf_scanner/test_sdf.sdf', COLUMNS={'ChEBI ID':
 ----
 CHEBI:90	(-)-epicatechin	3
 CHEBI:165	(1S,4R)-fenchone	3
+NULL	NULL	NULL
 CHEBI:598	1-alkyl-2-acylglycerol	3
 
 # successful if Mol column requested
@@ -15,9 +16,10 @@ SELECT * FROM read_sdf('test/sql/sdf_scanner/test_sdf.sdf', COLUMNS={'ChEBI ID':
 ----
 CHEBI:90	(-)-epicatechin	3	Oc1cc(O)c2c(c1)O[C@H](c1ccc(O)c(O)c1)[C@H](O)C2
 CHEBI:165	(1S,4R)-fenchone	3	CC1(C)C(=O)[C@@]2(C)CC[C@@H]1C2
+NULL	NULL	NULL	CC(C)(C)(C)C
 CHEBI:598	1-alkyl-2-acylglycerol	3	*C(=O)OC(CO)CO[1*]
 
-# joins between two sdf files successful
+# successfully joins two sdf files
 query IIII
 SELECT first.* FROM read_sdf('test/sql/sdf_scanner/test_sdf.sdf', COLUMNS={'ChEBI ID': 'VARCHAR','ChEBI Name': 'VARCHAR', Star: 'VARCHAR', mol: 'Mol'}) AS first
 INNER JOIN read_sdf('test/sql/sdf_scanner/test_sdf_2.sdf', COLUMNS={'ChEBI ID': 'VARCHAR','ChEBI Name': 'VARCHAR', Star: 'VARCHAR', mol: 'Mol'}) AS second 
@@ -26,7 +28,7 @@ ON first.mol=second.mol;
 CHEBI:90	(-)-epicatechin	3	Oc1cc(O)c2c(c1)O[C@H](c1ccc(O)c(O)c1)[C@H](O)C2
 CHEBI:598	1-alkyl-2-acylglycerol	3	*C(=O)OC(CO)CO[1*]
 
-# etl into duckdb table successful
+# import into duckdb table successful
 statement ok
 CREATE TABLE new_tbl AS SELECT * FROM read_sdf('test/sql/sdf_scanner/test_sdf.sdf', COLUMNS={'ChEBI ID': 'VARCHAR','ChEBI Name': 'VARCHAR', Star: 'VARCHAR', mol: 'Mol'});
 
@@ -35,10 +37,10 @@ SELECT * FROM new_tbl;
 ----
 CHEBI:90	(-)-epicatechin	3	Oc1cc(O)c2c(c1)O[C@H](c1ccc(O)c(O)c1)[C@H](O)C2
 CHEBI:165	(1S,4R)-fenchone	3	CC1(C)C(=O)[C@@]2(C)CC[C@@H]1C2
+NULL	NULL	NULL	CC(C)(C)(C)C
 CHEBI:598	1-alkyl-2-acylglycerol	3	*C(=O)OC(CO)CO[1*]
 
-
-# joins betwen sdf file and duckdb table successful
+# successfully joins sdf file and duckdb table
 query IIII
 SELECT new_tbl.* FROM new_tbl
 INNER JOIN read_sdf('test/sql/sdf_scanner/test_sdf_2.sdf', COLUMNS={'ChEBI ID': 'VARCHAR','ChEBI Name': 'VARCHAR', Star: 'VARCHAR', mol: 'Mol'}) AS second 
