@@ -23,19 +23,17 @@
 
 ---
 
-This extension integrates RDKit into DuckDB to enable you to do
-cheminformatics work with DuckDB.
+This extension adds cheminformatics capabilities to DuckDB via RDKit.
 
 ## Currently supported functionality:
 
 ### Searches
 
-- `is_exact_match(mol1, mol2)`: exact structure search. Returns true if the two molecules are the same. (Chirality sensitive search is not on)
-  - Note: if you are looking for very specific capabilities with exact match with regards
-    to stereochemistry or tautomers, the `RegistrationHash` (https://rdkit.org/docs/source/rdkit.Chem.RegistrationHash.html)
-    might be an option to consider. You would need to write this to your DB and
-    then you can do a simple VARCHAR based search on those columns.
-- `is_substruct(mol1, mol2)`: returns true if mol2 is a substructure of mol1.
+- `is_exact_match(mol1, mol2)`: (deprecated) returns true if the two molecules are the same. This is insensitive to chirality.
+  - Note: It is better to use the `RegistrationHash` (https://rdkit.org/docs/source/rdkit.Chem.RegistrationHash.html) to do
+    exact match searches. It offers different search sensitivities. You can use the RDKit Python API to generate and
+    insert the hashes as TEXT to your DB. Then DuckDB can run fast searches on these hashes since they are straightforward strings.
+- `is_substruct(mol1, mol2)`: returns true if `mol2` is a substructure of `mol1`.
 
 ### File formats
 
@@ -43,9 +41,11 @@ cheminformatics work with DuckDB.
 
 - There are two ways to query `.sdf` files with SQL: use `read_sdf` or let duckdb_rdkit
   automatically detect `.sdf` file extensions.
-  You can use duckdb_rdkit to import sdf data into a duckdb file for faster subsequent queries,
-  or to directly query the sdf to explore the data.
+
+  Some examples of how you can use this: import SDF data into a duckdb file, or directly query the SDF to explore the data.
+
   - `read_sdf`
+
     Parameters:
     - `COLUMNS`: specify the properties you want to read with the `COLUMNS` parameter.
     If a record does not have the property, a null value will be returned.
@@ -54,13 +54,12 @@ cheminformatics work with DuckDB.
 
   - Automatic detection, e.g.: `SELECT mol, id FROM 'test.sdf';`
 
-    > [!WARNING]
-    > The database will need to guess what the schema is. It scans the first record in the SDF,
-    > and then assumes that all the records have the same properties (columns).
-    > If the sdf records have different properties (one record has "ID", another record
-    > has "IC50"), automatic detection will miss properties in the SDF.
-    > If you have a file like this, it is better to use the `read_sdf` function and explicitly
-    > specify the columns.
+    When the database uses automatic detection, it scans the first record in the SDF, and
+    then assumes that all the records have the same properties (columns).
+    If the SDF records have different properties (e.g. one record has "ID", another record
+    has "IC50"), automatic detection can miss properties in the SDF.
+    If you have a file like this, it is better to use the `read_sdf` function and explicitly
+    specify the columns.
 
 
 ### Types
@@ -71,9 +70,9 @@ cheminformatics work with DuckDB.
     column that expects `Mol` or `'CC::mol'`).
 
 > [!IMPORTANT]
-> The duckdb_rdkit molecule representation has additional metadata and cannot
-> be read directly by RDKit. You will get an error. You can use `mol_to_rdkit_mol`
-> to convert the duckdb_rdkit molecule representation into one that is RDKit compatible.
+> The duckdb_rdkit molecule representation has additional metadata and RDKit cannot
+> directly read it. You will get an error. Use `mol_to_rdkit_mol`
+> to convert the duckdb_rdkit molecule representation into one that RDKit can read.
 
 ### Molecule conversion functions
 
