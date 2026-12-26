@@ -1,0 +1,16 @@
+## Debugging in CLion
+
+Build in debug mode (terminal):
+rm -rf build/debug
+DISABLE_SANITIZER=1 GEN=ninja make debug
+
+Run debug cli:
+./build/debug/duckdb -unsigned
+
+Set breakpoints in CLion
+
+Note the duckdb PID:
+ps aux | grep duckdb
+
+Attach debugger: Run -> Attach to Process -> select the duckdb PID
+
