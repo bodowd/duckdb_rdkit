@@ -3,7 +3,7 @@ require duckdb_rdkit
 
 # successful if no Mol column requested
 query III
-SELECT * FROM read_sdf('test/sql/sdf_scanner/test_sdf.sdf', COLUMNS={'ChEBI ID': 'VARCHAR','ChEBI Name': 'VARCHAR', Star: 'VARCHAR' });
+SELECT * FROM read_sdf('test/sql/sdf_scanner/test_sdf.sdf', COLUMNS={'ChEBI ID': 'VARCHAR','ChEBI Name': 'VARCHAR', Star: 'int' });
 ----
 CHEBI:90	(-)-epicatechin	3
 CHEBI:165	(1S,4R)-fenchone	3
@@ -48,4 +48,19 @@ ON new_tbl.mol=second.mol;
 ----
 CHEBI:90	(-)-epicatechin	3	Oc1cc(O)c2c(c1)O[C@H](c1ccc(O)c(O)c1)[C@H](O)C2
 CHEBI:598	1-alkyl-2-acylglycerol	3	*C(=O)OC(CO)CO[1*]
+
+statement error
+SELECT * FROM read_sdf('test/sql/sdf_scanner/test_sdf.sdf');
+----
+read_sdf requires the parameter "columns"
+
+statement error
+SELECT * FROM read_sdf('test/sql/sdf_scanner/test_sdf.sdf', COLUMNS='hi');
+----
+read_sdf "columns" parameter requires a struct as input
+
+statement error
+SELECT * FROM read_sdf('test/sql/sdf_scanner/test_sdf.sdf', COLUMNS={'ChEBI ID': 'VARCHAR','ChEBI Name': 'VARCHAR', 'Star': 1 });
+----
+read_sdf "columns" parameter field must be a string (e.g. 'int' or 'varchar'), got Star: 1
 

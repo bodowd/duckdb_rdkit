@@ -45,19 +45,19 @@ This extension adds cheminformatics capabilities to DuckDB via RDKit.
   Some examples of how you can use this: import SDF data into a duckdb file, or directly query the SDF to explore the data.
 
   - `read_sdf`
-
-    Parameters:
-    - `COLUMNS`: specify the properties you want to read with the `COLUMNS` parameter.
-    If a record does not have the property, a null value will be returned.
+    Required parameters:
+    - `COLUMNS`: specify the data items you want to read with the `COLUMNS` parameter.
+    If a record does not have the data item, a null value will be returned.
+    This must be provided as a `STRUCT` with the column name as the key and the logical type (e.g. 'INT' or 'VARCHAR') as the value.
     In order to extract the molecule in a record, use the `Mol` type.
     - Example: `SELECT * FROM read_sdf(path/to/file, COLUMNS={desired_col: 'VARCHAR', mol: 'Mol'});`
 
   - Automatic detection, e.g.: `SELECT mol, id FROM 'test.sdf';`
 
     When the database uses automatic detection, it scans the first record in the SDF, and
-    then assumes that all the records have the same properties (columns).
-    If the SDF records have different properties (e.g. one record has "ID", another record
-    has "IC50"), automatic detection can miss properties in the SDF.
+    then assumes that all the records have the same data items (columns).
+    If the SDF records have different data items (e.g. one record has "ID", another record
+    has "IC50"), automatic detection can miss data items in the SDF.
     If you have a file like this, it is better to use the `read_sdf` function and explicitly
     specify the columns.
 
