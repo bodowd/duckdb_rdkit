@@ -1,6 +1,9 @@
 #include "sdf_scanner/sdf_functions.hpp"
 #include "duckdb/common/assert.hpp"
+#include "duckdb/common/exception/binder_exception.hpp"
 #include "duckdb/common/multi_file/multi_file_reader.hpp"
+#include "duckdb/common/named_parameter_map.hpp"
+#include "duckdb/common/string_util.hpp"
 #include "duckdb/common/types.hpp"
 #include "duckdb/common/types/vector.hpp"
 #include "duckdb/function/function.hpp"
@@ -12,8 +15,12 @@
 #include "duckdb/parser/tableref/table_function_ref.hpp"
 #include "sdf_scanner/sdf_scan.hpp"
 #include "types.hpp"
+#include <unordered_map>
 
 namespace duckdb {
+
+const named_parameter_type_map_t REQUIRED_PARAMS = {
+    {"columns", LogicalTypeId::STRUCT}};
 
 static void ReadSDFFunction(ClientContext &context, TableFunctionInput &data_p,
                             DataChunk &output) {
@@ -63,46 +70,48 @@ unique_ptr<FunctionData> ReadSDFBind(ClientContext &context,
   if (input.table_function.name == "read_sdf_auto") {
     SDFScan::AutoDetect(context, *bind_data, return_types, names);
   } else {
-    for (auto &kv : input.named_parameters) {
-      //! kv.first represents the parameter name
-      if (kv.second.IsNull()) {
-        throw BinderException("Cannot use NULL as function argument");
-      }
-      auto loption = StringUtil::Lower(kv.first);
-      if (kv.second.IsNull()) {
+    for (const auto &entry : REQUIRED_PARAMS) {
+      auto key = entry.first;
+      if (input.named_parameters.find(key) == input.named_parameters.end()) {
+        throw BinderException("read_sdf requires the parameter \"%s\"", key);
+      };
+    }
+
+    for (auto &entry : input.named_parameters) {
+      auto parameter_name = StringUtil::Lower(entry.first);
+      auto value = entry.second;
+      if (value.IsNull()) {
         throw BinderException("read_sdf parameter \"%s\" cannot be NULL.",
-                              loption);
+                              parameter_name);
       }
-      if (loption == "columns") {
-        //! kv.second is the struct of columns
-        //! Its shape is {name_of_column: logical_type_of_column}
-        auto &child_type = kv.second.type();
-        if (child_type.id() != LogicalTypeId::STRUCT) {
+      if (parameter_name == "columns") {
+        auto &param_type = value.type();
+        if (param_type.id() != LogicalTypeId::STRUCT) {
           throw BinderException(
               "read_sdf \"columns\" parameter requires a struct as input.");
         }
-        //! struct_children are the types of the columns
-        auto &struct_children = StructValue::GetChildren(kv.second);
+        auto &columns = StructValue::GetChildren(value);
         vector<string> types;
-        D_ASSERT(StructType::GetChildCount(child_type) ==
-                 struct_children.size());
-        for (idx_t i = 0; i < struct_children.size(); i++) {
-          auto &name = StructType::GetChildName(child_type, i);
-          auto &type = struct_children[i];
-          names.push_back(name);
-          types.push_back(type.ToString());
-          if (type.type().id() != LogicalTypeId::VARCHAR) {
-            throw BinderException("read_sdf \"columns\" parameter type "
-                                  "specification must be VARCHAR.");
+        D_ASSERT(StructType::GetChildCount(param_type) == columns.size());
+        for (idx_t i = 0; i < columns.size(); i++) {
+          auto &column_name = StructType::GetChildName(param_type, i);
+          auto &column_type = columns[i];
+          names.push_back(column_name);
+          types.push_back(column_type.ToString());
+          if (column_type.type().id() != LogicalTypeId::VARCHAR) {
+            throw BinderException(
+                "read_sdf \"columns\" parameter field must "
+                "be a string (e.g. 'int' or 'varchar'), got %s: %s",
+                column_name, column_type.ToString());
           }
 
-          if (type.ToString() == Mol().ToString()) {
+          if (column_type.ToString() == Mol().ToString()) {
             return_types.emplace_back(Mol());
           } else {
             //! All columns that are not Mol type should be converted to a
             //! normal duckdb LogicalType
-            return_types.emplace_back(
-                TransformStringToLogicalType(StringValue::Get(type), context));
+            return_types.emplace_back(TransformStringToLogicalType(
+                StringValue::Get(column_type), context));
           }
         }
         D_ASSERT(names.size() == return_types.size());
@@ -113,12 +122,6 @@ unique_ptr<FunctionData> ReadSDFBind(ClientContext &context,
         bind_data->column_names = names;
         bind_data->column_types = types;
       }
-
-      //! TODO: not implemented yet
-      // else if (loption == "convert_strings_to_integers") {
-      // bind_data->convert_strings_to_integers =
-      // BooleanValue::Get(kv.second);
-      // }
     }
   }
 

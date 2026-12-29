@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Improved error messages and documentation for `read_sdf` required parameters
+
 ## [0.4.1] - 2026-12-25
 
 ### Fixed
