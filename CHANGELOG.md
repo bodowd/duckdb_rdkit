@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Changed
 
 - Improved error messages and documentation for `read_sdf` required parameters
+- `read_sdf` is no longer case sensitive for the 'Mol' type, e.g.:
+    `SELECT * FROM read_sdf('test/sql/sdf_scanner/test_sdf.sdf', COLUMNS={mol: 'mol'});`
+    Previously, only 'Mol' would work correctly and 'mol' would return null.
+    Now the field type for the molecule column is case insensitive.
 
 ## [0.4.1] - 2026-12-25
 

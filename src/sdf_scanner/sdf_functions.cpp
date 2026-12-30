@@ -96,18 +96,19 @@ unique_ptr<FunctionData> ReadSDFBind(ClientContext &context,
         for (idx_t i = 0; i < columns.size(); i++) {
           auto &column_name = StructType::GetChildName(param_type, i);
           auto &column_type = columns[i];
-          names.push_back(column_name);
-          types.push_back(column_type.ToString());
           if (column_type.type().id() != LogicalTypeId::VARCHAR) {
             throw BinderException(
                 "read_sdf \"columns\" parameter field must "
                 "be a string (e.g. 'int' or 'varchar'), got %s: %s",
                 column_name, column_type.ToString());
           }
-
-          if (column_type.ToString() == Mol().ToString()) {
+          if (StringUtil::CIEquals(column_type.ToString(), Mol().ToString())) {
+            names.push_back(Mol().ToString());
+            types.push_back(Mol().ToString());
             return_types.emplace_back(Mol());
           } else {
+            names.push_back(column_name);
+            types.push_back(column_type.ToString());
             //! All columns that are not Mol type should be converted to a
             //! normal duckdb LogicalType
             return_types.emplace_back(TransformStringToLogicalType(
