@@ -9,7 +9,7 @@ on:
       duckdb_version:
         description: 'DuckDB version to build against'
         required: true
-        default: 'v1.4.4'
+        default: 'v1.5.6'
 
 jobs:
   build:
